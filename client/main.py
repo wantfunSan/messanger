@@ -1,3 +1,4 @@
+#--------Импорт нужных библиотек--------#
 import sys
 import os
 import time
@@ -10,7 +11,7 @@ from pathlib import Path
 from socket import AF_INET, socket, SOCK_STREAM
 from threading import Thread
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet  # шифрование
 
 from PyQt6.QtWidgets import (
 	QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -26,21 +27,16 @@ from PyQt6.QtGui import (
 )
 
 # ========================== ШИФРОВАНИЕ ==========================
-# (из shifratory.py)
-key = Fernet.generate_key()
-cipher_suite = Fernet(key)
+# Ключи генерируются динамически при каждом запуске.
+# В открытой версии конкретные значения не хранятся — это безопаснее.
+key = Fernet.generate_key()            # генерируем случайный ключ
+cipher_suite = Fernet(key)             # создаём шифратор
 
 shifratory = {
 	'key': key,
 	'cipher_suite': cipher_suite
 }
 
-def update_key():
-	global key, cipher_suite, shifratory
-	key = Fernet.generate_key()
-	cipher_suite = Fernet(key)
-	shifratory['key'] = key
-	shifratory['cipher_suite'] = cipher_suite
 
 # ========================== ОКНО ВХОДА ==========================
 class LoginWindow(QDialog):
@@ -52,7 +48,7 @@ class LoginWindow(QDialog):
 		self.current_phone = None
 		self.right_password = None
 
-		# Градиент через стиль
+		# ----- Оформление (градиент, карточка, тень) -----
 		self.setStyleSheet("""
 			QDialog {
 				background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
@@ -60,7 +56,6 @@ class LoginWindow(QDialog):
 			}
 		""")
 
-		# Карточка
 		self.card = QFrame(self)
 		self.card.setGeometry(35, 75, 370, 370)
 		self.card.setStyleSheet("""
@@ -75,13 +70,13 @@ class LoginWindow(QDialog):
 		self.shadow.setStyleSheet("background-color: #d0d0d0; border-radius: 10px;")
 		self.shadow.lower()
 
-		# Заголовок
+		# ----- Заголовок -----
 		title = QLabel("✨ Добро пожаловать!", self.card)
 		title.setGeometry(0, 15, 370, 30)
 		title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 		title.setStyleSheet("font-size: 18px; font-weight: bold; color: #a855f7;")
 
-		# Кнопки вкладок
+		# ----- Кнопки вкладок «Вход» / «Регистрация» -----
 		self.btn_login = QPushButton("Вход", self.card)
 		self.btn_login.setGeometry(20, 60, 165, 40)
 		self.btn_login.setStyleSheet("""
@@ -92,9 +87,7 @@ class LoginWindow(QDialog):
 				border-radius: 5px;
 				font-weight: bold;
 			}
-			QPushButton:hover {
-				background-color: #0077b3;
-			}
+			QPushButton:hover { background-color: #0077b3; }
 		""")
 		self.btn_login.clicked.connect(lambda: self.stack.setCurrentIndex(0))
 
@@ -108,17 +101,15 @@ class LoginWindow(QDialog):
 				border-radius: 5px;
 				font-weight: bold;
 			}
-			QPushButton:hover {
-				background-color: #cbd5e1;
-			}
+			QPushButton:hover { background-color: #cbd5e1; }
 		""")
 		self.btn_register.clicked.connect(lambda: self.stack.setCurrentIndex(1))
 
-		# Стек
+		# ----- Стек для переключения между формами -----
 		self.stack = QStackedWidget(self.card)
 		self.stack.setGeometry(20, 110, 330, 240)
 
-		# Страница входа
+		# ----- Страница входа -----
 		login_widget = QWidget()
 		login_layout = QVBoxLayout(login_widget)
 		login_layout.setSpacing(10)
@@ -142,9 +133,7 @@ class LoginWindow(QDialog):
 				border-radius: 5px;
 				font-weight: bold;
 			}
-			QPushButton:hover {
-				background-color: #0077b3;
-			}
+			QPushButton:hover { background-color: #0077b3; }
 		""")
 		login_btn.clicked.connect(self.do_login)
 
@@ -160,7 +149,7 @@ class LoginWindow(QDialog):
 		login_layout.addStretch()
 		self.stack.addWidget(login_widget)
 
-		# Страница регистрации
+		# ----- Страница регистрации -----
 		register_widget = QWidget()
 		register_layout = QVBoxLayout(register_widget)
 		register_layout.setSpacing(10)
@@ -191,9 +180,7 @@ class LoginWindow(QDialog):
 				border-radius: 5px;
 				font-weight: bold;
 			}
-			QPushButton:hover {
-				background-color: #0077b3;
-			}
+			QPushButton:hover { background-color: #0077b3; }
 		""")
 		register_btn.clicked.connect(self.do_register)
 
@@ -211,7 +198,7 @@ class LoginWindow(QDialog):
 		register_layout.addStretch()
 		self.stack.addWidget(register_widget)
 
-		# Ошибка
+		# ----- Поле для вывода ошибок -----
 		self.error_label = QLabel(self.card)
 		self.error_label.setGeometry(20, 350, 330, 30)
 		self.error_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -220,7 +207,7 @@ class LoginWindow(QDialog):
 		self.stack.setCurrentIndex(0)
 		self.update_tab_style()
 
-		# Enter
+		# ----- Обработка Enter -----
 		self.login_phone.returnPressed.connect(self.do_login)
 		self.login_password.returnPressed.connect(self.do_login)
 		self.reg_phone.returnPressed.connect(self.do_register)
@@ -229,6 +216,7 @@ class LoginWindow(QDialog):
 		self.reg_confirm.returnPressed.connect(self.do_register)
 
 	def update_tab_style(self):
+		"""Меняет стиль активной вкладки."""
 		if self.stack.currentIndex() == 0:
 			self.btn_login.setStyleSheet("""
 				QPushButton {
@@ -273,6 +261,7 @@ class LoginWindow(QDialog):
 			""")
 
 	def do_login(self):
+		"""Отправляет запрос на вход и обрабатывает ответ сервера."""
 		phone = self.login_phone.text().strip()
 		password = self.login_password.text().strip()
 		if not phone or not password:
@@ -280,19 +269,27 @@ class LoginWindow(QDialog):
 			return
 
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'  
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
-			client_socket = socket(AF_INET, SOCK_STREAM)
-			client_socket.connect(ADDR)
 
-			data2send = f'func=log phone={phone} password={password} _ver_'
+			client_socket = socket(AF_INET, SOCK_STREAM)
+			client_socket.connect(ADDR)  # подключаемся к серверу
+
+			# 1. Отправляем ключ шифрования (отдельный пакет)
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованный запрос
+			data2send = f'func=log phone={phone} password={password}'
 			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 			client_socket.send(data2send)
 
+			# 3. Получаем ключ от сервера (отдельный пакет)
+			key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+			# 4. Получаем зашифрованный ответ
 			res = client_socket.recv(BUFSIZ).decode("utf8")
-			key = res.encode()
 			res = bytes(res, 'utf8')
 			cipher_suite = Fernet(key)
 			res = cipher_suite.decrypt(res).decode('utf-8')
@@ -300,13 +297,14 @@ class LoginWindow(QDialog):
 			if 'open ' in res:
 				try:
 					username = res.split(' ')[1]
+					# Сохраняем данные для автологина
 					with open('SocialNet_Data/data.ini', 'w+', encoding='utf8') as f:
 						f.write(f'phone={phone}\npass={password}\nuse={username}\n')
 					client_socket.close()
 					self.current_user = username
 					self.current_phone = phone
 					self.right_password = password
-					self.accept()
+					self.accept()  # закрываем диалог с успехом
 				except Exception as e:
 					print(e)
 			elif res == 'closed pass':
@@ -318,6 +316,7 @@ class LoginWindow(QDialog):
 			else:
 				self.error_label.setText("❌ Ошибка сервера")
 				return
+
 		except Exception as e:
 			self.error_label.setText(f"❌ Ошибка: {e}")
 		finally:
@@ -325,9 +324,9 @@ class LoginWindow(QDialog):
 				client_socket.close()
 			except:
 				pass
-			update_key()
 
 	def do_register(self):
+		"""Отправляет запрос на регистрацию."""
 		phone = self.reg_phone.text().strip()
 		username = self.reg_username.text().strip()
 		password = self.reg_password.text().strip()
@@ -343,19 +342,27 @@ class LoginWindow(QDialog):
 			return
 
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
+
 			client_socket = socket(AF_INET, SOCK_STREAM)
 			client_socket.connect(ADDR)
 
-			data2send = f'func=reg phone={phone} username={username} password={password} _ver_'
+			# 1. Отправляем ключ
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованный запрос
+			data2send = f'func=reg phone={phone} username={username} password={password}'
 			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 			client_socket.send(data2send)
 
+			# 3. Получаем ключ от сервера
+			key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+			# 4. Получаем зашифрованный ответ
 			res = client_socket.recv(BUFSIZ).decode("utf8")
-			key = res.encode()
 			res = bytes(res, 'utf8')
 			cipher_suite = Fernet(key)
 			res = cipher_suite.decrypt(res).decode('utf-8')
@@ -371,6 +378,7 @@ class LoginWindow(QDialog):
 				self.error_label.setText("❌ Номер уже зарегистрирован")
 			else:
 				self.error_label.setText("❌ Ошибка сервера")
+
 		except Exception as e:
 			self.error_label.setText(f"❌ Ошибка: {e}")
 		finally:
@@ -378,11 +386,11 @@ class LoginWindow(QDialog):
 				client_socket.close()
 			except:
 				pass
-			update_key()
 
 
 # ========================== ОКНО ЧАТОВ ==========================
 class AddContactDialog(QDialog):
+	"""Диалог добавления нового контакта (по номеру телефона)."""
 	def __init__(self, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Добавить контакт")
@@ -402,12 +410,14 @@ class AddContactDialog(QDialog):
 
 
 class SettingsDialog(QDialog):
+	"""Диалог настроек: тема, обои, ссылка на Discord."""
 	def __init__(self, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Настройки")
 		self.setFixedSize(500, 350)
 		layout = QVBoxLayout(self)
 
+		# ----- Выбор темы -----
 		theme_layout = QHBoxLayout()
 		theme_label = QLabel("Тема:")
 		self.theme_combo = QComboBox()
@@ -416,6 +426,7 @@ class SettingsDialog(QDialog):
 		theme_layout.addWidget(self.theme_combo)
 		layout.addLayout(theme_layout)
 
+		# ----- Выбор обоев -----
 		wallpaper_layout = QHBoxLayout()
 		self.wallpaper_label = QLabel("Не выбрано")
 		self.wallpaper_label.setWordWrap(True)
@@ -429,6 +440,7 @@ class SettingsDialog(QDialog):
 		wallpaper_layout.addWidget(clear_btn)
 		layout.addLayout(wallpaper_layout)
 
+		# ----- Ссылка на Discord -----
 		discord_layout = QHBoxLayout()
 		discord_label = QLabel("Discord сервер:")
 		discord_btn = QPushButton("Присоединиться")
@@ -448,6 +460,7 @@ class SettingsDialog(QDialog):
 		self.load_settings()
 
 	def load_settings(self):
+		"""Загружает текущие настройки из главного окна."""
 		main = self.parent()
 		if main:
 			theme_map = {"dark_purple": 0, "dark_blue": 1, "light": 2, "night": 3}
@@ -458,6 +471,7 @@ class SettingsDialog(QDialog):
 				self.wallpaper_label.setText(os.path.basename(main.wallpaper_path))
 
 	def choose_wallpaper(self):
+		"""Открывает диалог выбора файла обоев."""
 		file_path, _ = QFileDialog.getOpenFileName(
 			self, "Выберите изображение", "",
 			"Images (*.png *.jpg *.jpeg *.bmp *.gif)"
@@ -471,6 +485,7 @@ class SettingsDialog(QDialog):
 		self.wallpaper_label.setText("Не выбрано")
 
 	def get_settings(self):
+		"""Возвращает выбранную тему и путь к обоям."""
 		theme_map = {0: "dark_purple", 1: "dark_blue", 2: "light", 3: "night"}
 		theme = theme_map[self.theme_combo.currentIndex()]
 		return theme, self.wallpaper_path
@@ -478,13 +493,15 @@ class SettingsDialog(QDialog):
 	def open_discord(self):
 		QDesktopServices.openUrl(QUrl("https://discord.gg/5PzDUgV8sm"))
 
+
 class UpdateThread(QThread):
-	progress = pyqtSignal(int, str)	  # процент, статус
-	finished = pyqtSignal(bool, str)	 # успех, сообщение/путь
+	"""Поток для скачивания и распаковки обновления."""
+	progress = pyqtSignal(int, str)   # процент, статус
+	finished = pyqtSignal(bool, str)  # успех, сообщение/путь
 
 	def __init__(self, latest):
 		super().__init__()
-		self.url = 'http://wantfun.ru/assets/apps/Social Network.zip'
+		self.url = 'YOUR_UPDATE_URL'
 		self.downloads_path = str(Path.home() / "Downloads") + "\\Social Network.zip"
 		self.latest = latest
 
@@ -492,7 +509,7 @@ class UpdateThread(QThread):
 		response = requests.get(self.url, stream=True)
 		new_folder1 = str(Path.home() / "Downloads")
 		new_folder2 = str(Path.home() / "Downloads") + f"\\Social Network-{self.latest}"
-								
+
 		if response.status_code == 200:
 			response = requests.get(self.url, stream=True)
 			total_size = int(response.headers.get('content-length', 0))
@@ -507,8 +524,9 @@ class UpdateThread(QThread):
 							percent = int(downloaded * 100 / total_size)
 							self.progress.emit(percent, f"Загружено {downloaded // 1024} КБ из {total_size // 1024} КБ")
 			self.progress.emit(0, f"Подготовка к распаковке..")
-						
+
 			try:
+				# Распаковка архива с паролем (пароль заменён на заглушку)
 				with zipfile.ZipFile(self.downloads_path, 'r') as zip_ref:
 					file_list = zip_ref.namelist()
 					total_files = len(file_list)
@@ -516,10 +534,9 @@ class UpdateThread(QThread):
 						percent = int((i + 1) * 100 / total_files)
 						self.progress.emit(percent, f"Распаковка: {file_name}")
 						zip_ref.extract(file_name, new_folder1)
-				self.progress.emit(0, f"Удаляю временные файлы...") 
+				self.progress.emit(0, f"Удаляю временные файлы...")
 				os.remove(self.downloads_path)
-				
-										
+
 				with zipfile.ZipFile(new_folder1 + "\\Social Network(no pswd).zip") as zip_ref2:
 					file_list = zip_ref2.namelist()
 					total_files = len(file_list)
@@ -527,16 +544,17 @@ class UpdateThread(QThread):
 						zip_ref2.extract(file_name, new_folder1)
 						percent = int((i + 1) * 100 / total_files)
 						self.progress.emit(percent, f"Распаковка: {file_name}")
-				
-				self.progress.emit(100, f"Удаляю временные файлы...")				
+
+				self.progress.emit(100, f"Удаляю временные файлы...")
 				os.remove(new_folder1 + "\\Social Network(no pswd).zip")
 				print(new_folder2)
 				self.finished.emit(True, new_folder2)
 			except Exception as err:
-				#QMessageBox.critical(self, "Ошибка", "Не удалось загрузить обновление.")
 				self.finished.emit(False, str(err))
 
+
 class UpdateDialog(QDialog):
+	"""Диалог с прогресс-баром для обновления."""
 	def __init__(self, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Обновление")
@@ -560,6 +578,7 @@ class UpdateDialog(QDialog):
 		self.thread = None
 
 	def start_download(self, latest):
+		"""Запускает поток загрузки обновления."""
 		self.thread = UpdateThread(latest)
 		self.thread.progress.connect(self.update_progress)
 		self.thread.finished.connect(self.download_finished)
@@ -591,8 +610,10 @@ class UpdateDialog(QDialog):
 
 
 class ChatApp(QMainWindow):
+	"""Главное окно мессенджера."""
 	message_received = pyqtSignal(str, str, str)  # contact, sender, text
 	new_chat_created = pyqtSignal(str)
+
 	def __init__(self, current_user, phone_number, right_password):
 		super().__init__()
 		self.current_user = current_user
@@ -608,7 +629,6 @@ class ChatApp(QMainWindow):
 		self.tray_icon = None
 		self.create_tray_icon()
 
-		self.check_update()
 		self.fetch_chats()
 
 		self.init_ui()
@@ -617,56 +637,39 @@ class ChatApp(QMainWindow):
 
 		self.message_received.connect(self.on_message_received)
 
+		# Поток для приёма уведомлений о новых чатах
 		self.receive_thread = Thread(target=self.receive2, daemon=True)
 		self.receive_thread.start()
 
 	# ------------------ Сетевая логика ------------------
 
-	def check_update(self):
-		try:
-			HOST = 'wantfun.ru'
-			PORT = 12345
-			BUFSIZ = 1024
-			ADDR = (HOST, PORT)
-
-			client_socket = socket(AF_INET, SOCK_STREAM)
-			client_socket.connect(ADDR)
-			data2send = shifratory['cipher_suite'].encrypt(b'version=beta_1.0.1')
-			client_socket.send(data2send)
-			res = client_socket.recv(BUFSIZ).decode("utf8")
-			key = res.encode()
-			res = bytes(res, 'utf8')
-			cipher_suite = Fernet(key)
-			res = cipher_suite.decrypt(res).decode('utf-8')
-			if 'outdated' in res:
-				reply = QMessageBox.question(self, "Обновление", "Версия устарела. Обновить?",
-											 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-				if reply == QMessageBox.StandardButton.Yes:
-					latest = res.split('=')[1]
-					dialog = UpdateDialog(self)
-					dialog.show()
-					dialog.start_download(latest)
-				else:
-					sys.exit()
-			client_socket.close()
-		except Exception as e:
-			print(f"Ошибка обновления: {e}")
-
 	def fetch_chats(self):
+		"""Загружает список чатов пользователя с сервера."""
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
 			client_socket = socket(AF_INET, SOCK_STREAM)
 			client_socket.connect(ADDR)
-			data2send = shifratory['cipher_suite'].encrypt(bytes(f'func=chat phone={self.phone_number} password={self.right_password} _ver_', 'utf8'))
+
+			# 1. Отправляем ключ
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованный запрос
+			data2send = f'func=chat phone={self.phone_number} password={self.right_password}'
+			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 			client_socket.send(data2send)
+
+			# 3. Получаем ключ от сервера
+			key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+			# 4. Получаем зашифрованный ответ
 			res = client_socket.recv(BUFSIZ).decode("utf8")
-			key = res.encode()
 			res = bytes(res, 'utf8')
 			cipher_suite = Fernet(key)
 			res = cipher_suite.decrypt(res).decode('utf-8')
+
 			if 'open ' in res:
 				chats_str = res.replace('open ', '')
 				if chats_str == 'None':
@@ -684,21 +687,33 @@ class ChatApp(QMainWindow):
 				self.messages[chat] = []
 
 	def receive2(self):
+		"""Фоновый поток: слушает уведомления о новых чатах."""
 		while True:
 			try:
-				HOST = 'wantfun.ru'
+				HOST = 'YOUR_SERVER_HOST'
 				PORT = 12345
 				BUFSIZ = 1024
 				ADDR = (HOST, PORT)
 				client_socket = socket(AF_INET, SOCK_STREAM)
 				client_socket.connect(ADDR)
-				data2send = shifratory['cipher_suite'].encrypt(bytes(f'update2 {self.phone_number} _ver_', 'utf8'))
+
+				# 1. Отправляем ключ
+				client_socket.send(shifratory['key'])
+
+				# 2. Отправляем зашифрованный запрос
+				data2send = f'update2 {self.phone_number}'
+				data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 				client_socket.send(data2send)
+
+				# 3. Получаем ключ
+				key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+				# 4. Получаем зашифрованное сообщение
 				msg = client_socket.recv(BUFSIZ).decode("utf8")
-				key = msg.encode()
 				msg = bytes(msg, 'utf8')
 				cipher_suite = Fernet(key)
 				msg = cipher_suite.decrypt(msg).decode('utf-8')
+
 				if 'make' in msg:
 					new_chat = msg.split(' ')[1]
 					if new_chat not in self.chats:
@@ -709,57 +724,80 @@ class ChatApp(QMainWindow):
 			except Exception as e:
 				print(f"Receive2 error: {e}")
 			time.sleep(5)
-			update_key()
 
 	def receive_messages(self, chat_name):
+		"""Поток приёма сообщений из выбранного чата."""
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
 			client_socket = socket(AF_INET, SOCK_STREAM)
 			client_socket.connect(ADDR)
-			data2send = shifratory['cipher_suite'].encrypt(bytes(f'update {self.phone_number} _ver_', 'utf8'))
+
+			# 1. Отправляем ключ
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованный запрос
+			data2send = f'update {self.phone_number}'
+			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 			client_socket.send(data2send)
+
 			while True:
+				# 3. Получаем ключ
+				key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+				# 4. Получаем зашифрованное сообщение
 				msg = client_socket.recv(BUFSIZ).decode("utf8")
-				key = msg.encode()
 				msg = bytes(msg, 'utf8')
 				cipher_suite = Fernet(key)
 				msg = cipher_suite.decrypt(msg).decode('utf-8')
 				msg = msg.split(' ')
 				if msg[0] == chat_name:
-					data2send = shifratory['cipher_suite'].encrypt(b'ok _ver_')
+					# Отправляем подтверждение
+					data2send = shifratory['cipher_suite'].encrypt(b'ok')
 					client_socket.send(data2send)
+
+					# Получаем текст сообщения
 					msg_text = client_socket.recv(BUFSIZ).decode("utf8")
-					key = msg_text.encode()
 					msg_text = bytes(msg_text, 'utf8')
 					cipher_suite = Fernet(key)
 					msg_text = cipher_suite.decrypt(msg_text).decode('utf-8')
 					self.message_received.emit(chat_name, chat_name, msg_text)
 				else:
-					data2send = shifratory['cipher_suite'].encrypt(b'not need chat _ver_')
+					data2send = shifratory['cipher_suite'].encrypt(b'not need chat')
 					client_socket.send(data2send)
 		except Exception as e:
 			print(f"Receive messages error: {e}")
-		update_key()
 
 	def send_message_to_server(self, chat_name, msg):
+		"""Отправляет сообщение на сервер."""
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
 
 			client_socket = socket(AF_INET, SOCK_STREAM)
 			client_socket.connect(ADDR)
-			data2send = shifratory['cipher_suite'].encrypt(bytes(f'{msg} @{chat_name} @{self.current_user} _ver_', "utf8"))
+
+			# 1. Отправляем ключ
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованное сообщение
+			data2send = f'{msg} @{chat_name} @{self.current_user}'
+			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, "utf8"))
 			client_socket.send(data2send)
+
+			# 3. Получаем ключ
+			key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+			# 4. Получаем зашифрованный ответ
 			resp = client_socket.recv(BUFSIZ).decode("utf8")
-			key = resp.encode()
 			resp = bytes(resp, 'utf8')
 			cipher_suite = Fernet(key)
 			resp = cipher_suite.decrypt(resp).decode('utf-8')
+
 			if resp == 'sended':
 				now = datetime.now().strftime("%H:%M")
 				self.messages[chat_name].append({"user": self.current_user, "text": msg, "time": now})
@@ -771,10 +809,9 @@ class ChatApp(QMainWindow):
 			client_socket.close()
 		except Exception as e:
 			print(f"Send error: {e}")
-		update_key()
 
 	def on_message_received(self, contact, sender, text):
-		"""Обработчик получения нового сообщения (выполняется в главном потоке)."""
+		"""Обработчик нового сообщения (выполняется в главном потоке)."""
 		if contact not in self.messages:
 			self.messages[contact] = []
 		now = datetime.now().strftime("%H:%M")
@@ -785,7 +822,9 @@ class ChatApp(QMainWindow):
 			self.show_notification(f"📩 {sender}", text[:80])
 
 	# ------------------ UI и стили ------------------
+
 	def get_theme_colors(self, theme_name):
+		"""Возвращает палитру для выбранной темы."""
 		themes = {
 			"dark_purple": {
 				"bg": "#12121a",
@@ -835,6 +874,7 @@ class ChatApp(QMainWindow):
 		return themes.get(theme_name, themes["dark_purple"])
 
 	def apply_hover_animation(self, button):
+		"""Добавляет анимацию прозрачности при наведении на кнопку."""
 		effect = QGraphicsOpacityEffect()
 		button.setGraphicsEffect(effect)
 		button._animation = QPropertyAnimation(effect, b"opacity")
@@ -857,6 +897,7 @@ class ChatApp(QMainWindow):
 		button.leaveEvent = leave_event
 
 	def create_tray_icon(self):
+		"""Создаёт иконку в системном трее."""
 		self.tray_icon = QSystemTrayIcon(self)
 		pixmap = QPixmap(64, 64)
 		pixmap.fill(Qt.GlobalColor.transparent)
@@ -893,15 +934,20 @@ class ChatApp(QMainWindow):
 		QApplication.quit()
 
 	def closeEvent(self, event):
+		"""При закрытии окна сворачиваем в трей, а не выходим."""
 		event.ignore()
 		self.hide()
-		self.tray_icon.showMessage("Nebula", "Приложение свёрнуто в трей.", QSystemTrayIcon.MessageIcon.Information, 2000)
+		self.tray_icon.showMessage("Nebula", "Приложение свёрнуто в трей.",
+								   QSystemTrayIcon.MessageIcon.Information, 2000)
 
 	def show_notification(self, title, message):
+		"""Показывает всплывающее уведомление в трее."""
 		if self.tray_icon:
-			self.tray_icon.showMessage(title, message, QSystemTrayIcon.MessageIcon.Information, 5000)
+			self.tray_icon.showMessage(title, message,
+									   QSystemTrayIcon.MessageIcon.Information, 5000)
 
 	def init_ui(self):
+		"""Создаёт интерфейс главного окна."""
 		self.setWindowTitle(f"wf_message — {self.current_user}")
 		self.setMinimumSize(900, 600)
 		self.setGeometry(100, 100, 1000, 700)
@@ -912,7 +958,7 @@ class ChatApp(QMainWindow):
 		main_layout.setContentsMargins(0, 0, 0, 0)
 		main_layout.setSpacing(0)
 
-		# Левая панель
+		# ----- Левая панель (список чатов) -----
 		self.sidebar = QWidget()
 		self.sidebar.setFixedWidth(260)
 		self.sidebar.setObjectName("sidebar")
@@ -945,7 +991,7 @@ class ChatApp(QMainWindow):
 		sidebar_layout.addWidget(add_btn)
 		sidebar_layout.addWidget(settings_btn)
 
-		# Правая панель
+		# ----- Правая панель (чат) -----
 		self.chat_panel = QWidget()
 		self.chat_panel.setObjectName("chat_panel")
 		chat_panel_layout = QVBoxLayout(self.chat_panel)
@@ -999,9 +1045,7 @@ class ChatApp(QMainWindow):
 				font-size: 18px;
 				font-weight: bold;
 			}
-			QPushButton:hover {
-				background-color: #7c3aed;
-			}
+			QPushButton:hover { background-color: #7c3aed; }
 		""")
 		self.send_btn.clicked.connect(self.send_message)
 		self.apply_hover_animation(self.send_btn)
@@ -1017,6 +1061,7 @@ class ChatApp(QMainWindow):
 			self.contact_list.setCurrentRow(0)
 			self.select_contact(self.contact_list.item(0))
 
+		# ----- Загрузка сохранённой темы и обоев из data.ini -----
 		file = open('SocialNet_Data/data.ini', 'r+', encoding='utf8')
 		data = file.read()
 		file.close()
@@ -1027,7 +1072,7 @@ class ChatApp(QMainWindow):
 		if len(splitted_log_data) > 3:
 			theme = None
 			bg = None
-			try:	
+			try:
 				if 'theme' in splitted_log_data[3] or 'theme' in splitted_log_data[4]:
 					if 'theme' in splitted_log_data[3]:
 						theme = splitted_log_data[3][splitted_log_data[3].find('=')+1:]
@@ -1041,13 +1086,12 @@ class ChatApp(QMainWindow):
 			except IndexError:
 				pass
 
-			try:	
+			try:
 				if 'bg' in splitted_log_data[3] or 'bg' in splitted_log_data[4]:
 					if 'bg' in splitted_log_data[3]:
 						bg = splitted_log_data[3][splitted_log_data[3].find('=')+1:]
 					elif 'bg' in splitted_log_data[4]:
 						bg = splitted_log_data[4][splitted_log_data[4].find('=')+1:]
-
 				self.wallpaper_path = bg
 			except IndexError:
 				pass
@@ -1056,6 +1100,7 @@ class ChatApp(QMainWindow):
 		self.update_wallpaper()
 
 	def select_contact(self, item):
+		"""Обрабатывает выбор чата в списке."""
 		contact = item.text()
 		self.current_contact = contact
 		self.chat_header.setText(contact)
@@ -1063,6 +1108,7 @@ class ChatApp(QMainWindow):
 		Thread(target=self.receive_messages, args=(contact,), daemon=True).start()
 
 	def load_messages(self):
+		"""Отображает сообщения текущего чата в HTML-формате."""
 		self.chat_area.clear()
 		if self.current_contact is None:
 			self.chat_area.setPlainText("Выберите контакт")
@@ -1097,6 +1143,7 @@ class ChatApp(QMainWindow):
 		self.chat_area.moveCursor(QTextCursor.MoveOperation.End)
 
 	def send_message(self):
+		"""Отправляет введённое сообщение в текущий чат."""
 		if self.current_contact is None:
 			QMessageBox.warning(self, "Ошибка", "Сначала выберите контакт!")
 			return
@@ -1107,25 +1154,37 @@ class ChatApp(QMainWindow):
 		self.message_input.clear()
 
 	def add_contact_dialog(self):
+		"""Открывает диалог добавления контакта и отправляет запрос на сервер."""
 		dialog = AddContactDialog(self)
 		if dialog.exec() == QDialog.DialogCode.Accepted:
 			phone = dialog.get_contact_phone()
 			if not phone:
 				return
 			try:
-				HOST = 'wantfun.ru'
+				HOST = 'YOUR_SERVER_HOST'
 				PORT = 12345
 				BUFSIZ = 1024
 				ADDR = (HOST, PORT)
 				client_socket = socket(AF_INET, SOCK_STREAM)
 				client_socket.connect(ADDR)
-				data2send = shifratory['cipher_suite'].encrypt(bytes(f'add_chat phone={phone} my_phone={self.phone_number} _ver_', 'utf8'))
+
+				# 1. Отправляем ключ
+				client_socket.send(shifratory['key'])
+
+				# 2. Отправляем зашифрованный запрос
+				data2send = f'add_chat phone={phone} my_phone={self.phone_number}'
+				data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 				client_socket.send(data2send)
+
+				# 3. Получаем ключ
+				key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+				# 4. Получаем зашифрованный ответ
 				res = client_socket.recv(BUFSIZ).decode("utf8")
-				key = res.encode()
 				res = bytes(res, 'utf8')
 				cipher_suite = Fernet(key)
 				res = cipher_suite.decrypt(res).decode('utf-8')
+
 				if res == 'find':
 					if phone not in self.chats:
 						self.chats.append(phone)
@@ -1139,15 +1198,16 @@ class ChatApp(QMainWindow):
 				client_socket.close()
 			except Exception as e:
 				QMessageBox.critical(self, "Ошибка", str(e))
-			update_key()
 
 	def open_settings_dialog(self):
+		"""Открывает диалог настроек и применяет изменения."""
 		dialog = SettingsDialog(self)
 		if dialog.exec() == QDialog.DialogCode.Accepted:
 			theme, wallpaper = dialog.get_settings()
 			if theme != self.current_theme:
 				self.current_theme = theme
 				self.colors = self.get_theme_colors(theme)
+				# Сохраняем тему в data.ini
 				file = open('SocialNet_Data/data.ini', 'r+', encoding='utf8')
 				data = file.read()
 				file.close()
@@ -1155,7 +1215,7 @@ class ChatApp(QMainWindow):
 				splitted = data.split('\n')
 
 				last_theme = None
-				try:	
+				try:
 					if 'theme' in splitted[3]:
 						last_theme = splitted[3][splitted[3].find('=')+1:]
 					elif 'theme' in splitted[4]:
@@ -1165,18 +1225,19 @@ class ChatApp(QMainWindow):
 
 				if last_theme == None:
 					file = open('SocialNet_Data/data.ini', 'w+', encoding='utf8')
-					file.write(data+f'\ntheme={theme}')
+					file.write(data + f'\ntheme={theme}')
 					file.close()
 				else:
 					data = data.replace(last_theme, f'{theme}')
-
 					file = open('SocialNet_Data/data.ini', 'w+', encoding='utf8')
 					file.write(data)
 					file.close()
 
 				self.apply_theme()
+
 			if wallpaper != self.wallpaper_path:
 				self.wallpaper_path = wallpaper
+				# Сохраняем путь к обоям в data.ini
 				file = open('SocialNet_Data/data.ini', 'r+', encoding='utf8')
 				data = file.read()
 				file.close()
@@ -1184,7 +1245,7 @@ class ChatApp(QMainWindow):
 				splitted = data.split('\n')
 
 				bg = None
-				try:	
+				try:
 					if 'bg' in splitted[3]:
 						bg = splitted[3][splitted[3].find('=')+1:]
 					elif 'bg' in splitted[4]:
@@ -1194,23 +1255,24 @@ class ChatApp(QMainWindow):
 
 				if bg == None:
 					file = open('SocialNet_Data/data.ini', 'w+', encoding='utf8')
-					file.write(data+f'\nbg={wallpaper}')
+					file.write(data + f'\nbg={wallpaper}')
 					file.close()
 				else:
 					data = data.replace(bg, f'{wallpaper}')
-
 					file = open('SocialNet_Data/data.ini', 'w+', encoding='utf8')
 					file.write(data)
 					file.close()
 				self.update_wallpaper()
 
 	def change_theme(self, theme_name):
+		"""Меняет тему без сохранения в файл (используется программно)."""
 		if theme_name != self.current_theme:
 			self.current_theme = theme_name
 			self.colors = self.get_theme_colors(theme_name)
 			self.apply_theme()
 
 	def apply_theme(self):
+		"""Применяет QSS-стили ко всем элементам согласно текущей теме."""
 		t = self.colors
 		self.setStyleSheet(f"""
 			QWidget#sidebar {{
@@ -1324,6 +1386,7 @@ class ChatApp(QMainWindow):
 		self.load_messages()
 
 	def update_wallpaper(self):
+		"""Обновляет фоновое изображение чата."""
 		if self.wallpaper_path and os.path.exists(self.wallpaper_path):
 			pixmap = QPixmap(self.wallpaper_path)
 			if not pixmap.isNull():
@@ -1342,19 +1405,23 @@ class ChatApp(QMainWindow):
 		self.apply_theme()
 
 	def resizeEvent(self, event):
+		"""При изменении размера окна перемасштабирует обои."""
 		super().resizeEvent(event)
 		if self.wallpaper_path:
 			self.update_wallpaper()
+
 
 # ========================== ЗАПУСК ==========================
 if __name__ == "__main__":
 	app = QApplication(sys.argv)
 	app.setQuitOnLastWindowClosed(False)
-	
+
+	# ----- Проверяем, есть ли сохранённые данные для автологина -----
 	file = open('SocialNet_Data/data.ini', 'r+', encoding='utf8')
 	phone_num_n_pswd = file.read()
 	file.close()
 	if phone_num_n_pswd == '':
+		# Нет сохранённых данных — показываем окно входа
 		login = LoginWindow()
 		if login.exec() == QDialog.DialogCode.Accepted:
 			window = ChatApp(login.current_user, login.current_phone, login.right_password)
@@ -1364,25 +1431,33 @@ if __name__ == "__main__":
 			sys.exit()
 
 	if phone_num_n_pswd != '':
+		# Есть сохранённые данные — пробуем автоматический вход
 		splitted_log_data = phone_num_n_pswd.split('\n')
 		phone_number = splitted_log_data[0][splitted_log_data[0].find('=')+1:]
 		pswd = splitted_log_data[1][splitted_log_data[1].find('=')+1:]
 		username = splitted_log_data[2][splitted_log_data[2].find('=')+1:]
 
 		try:
-			HOST = 'wantfun.ru'
+			HOST = 'YOUR_SERVER_HOST'
 			PORT = 12345
 			BUFSIZ = 1024
 			ADDR = (HOST, PORT)
 			client_socket = socket(AF_INET, SOCK_STREAM)
 			client_socket.connect(ADDR)
 
-			data2send = f'func=log phone={phone_number} password={pswd} _ver_'
+			# 1. Отправляем ключ
+			client_socket.send(shifratory['key'])
+
+			# 2. Отправляем зашифрованный запрос
+			data2send = f'func=log phone={phone_number} password={pswd}'
 			data2send = shifratory['cipher_suite'].encrypt(bytes(data2send, 'utf8'))
 			client_socket.send(data2send)
 
+			# 3. Получаем ключ от сервера
+			key = client_socket.recv(BUFSIZ).decode('utf8').encode()
+
+			# 4. Получаем зашифрованный ответ
 			res = client_socket.recv(BUFSIZ).decode("utf8")
-			key = res.encode()
 			res = bytes(res, 'utf8')
 			cipher_suite = Fernet(key)
 			res = cipher_suite.decrypt(res).decode('utf-8')
@@ -1396,6 +1471,7 @@ if __name__ == "__main__":
 				except Exception as e:
 					print(e)
 			elif res == 'closed pass':
+				# Пароль изменился — показываем окно входа
 				login = LoginWindow()
 				if login.exec() == QDialog.DialogCode.Accepted:
 					window = ChatApp(login.current_user, login.current_phone, login.right_password)
@@ -1404,6 +1480,7 @@ if __name__ == "__main__":
 				else:
 					sys.exit()
 			elif res == 'closed no':
+				# Пользователь не найден — показываем окно входа
 				login = LoginWindow()
 				if login.exec() == QDialog.DialogCode.Accepted:
 					window = ChatApp(login.current_user, login.current_phone, login.right_password)
@@ -1412,6 +1489,7 @@ if __name__ == "__main__":
 				else:
 					sys.exit()
 			else:
+				# Прочие ошибки — показываем окно входа
 				login = LoginWindow()
 				if login.exec() == QDialog.DialogCode.Accepted:
 					window = ChatApp(login.current_user, login.current_phone, login.right_password)
@@ -1420,10 +1498,9 @@ if __name__ == "__main__":
 				else:
 					sys.exit()
 		except Exception as e:
-			self.error_label.setText(f"❌ Ошибка: {e}")
+			print(f"❌ Ошибка: {e}")
 		finally:
 			try:
 				client_socket.close()
 			except:
 				pass
-			update_key()
